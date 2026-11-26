@@ -6,6 +6,25 @@
 **Один писар `main`; тільки свіжий HEAD, required CI, незалежні свідки, жодного force-push чи замовчування FAIL/BLOCKED.** Якщо branch protection блокує прямі коміти, зазначити блокер у чинній координації SENS #5041, але не створювати нову гілку. Цей наказ перекриває старі інструкції створювати навіть короткоживучі нові гілки. Серверний GitHub ruleset налаштовується окремо; цей файл регламентує поведінку агентів.
 <!-- SENS-NO-BRANCH-CREATION-GLOBAL-20261011:END -->
 
+<!-- SENS-CONTRACT-12-CURRENT-AUTHORITY-20261126:BEGIN -->
+## Чинна влада SENS — Contract 12.0 (2026-11-26)
+
+Цей блок має пріоритет над усіма нижчими історичними описами Contract 11.8, SID8/Sens8/Function8 та похідних від них ABI-правил. Нормативне джерело — [juv4uk/sens: `contracts/language-contract-12.lisp`](https://github.com/juv4uk/sens/blob/main/contracts/language-contract-12.lisp). Семантику визначає лише SENS; цей репозиторій визначає механічне представлення й ABI, але не мовні ідентичності.
+
+- **D1 і D3 — різні домени:** D1:0/D1:1 — точні предикатні біти; D3:000 — структурне `()`. Заборонено приводити D3 до D1, числа або host truthiness.
+- **Семантична ідентичність:** потрібні точне домен-кваліфіковане слово, точна ширина та ратифікований закон. Восьмибітний фізичний байт дозволений як transport, але не як семантична ідентичність.
+- **Flat-eight retirement:** SID8, Sens8 і Function8 не мають активного semantic, reader, evaluator, compiler, Zig/T5M або runtime дозволу. Історичні ідентифікатори дозволені лише як archive/provenance; unmigrated execution має fail-closed. Не замінювати SID8 новою назвою чи іншим доменом без закону SENS.
+- **Поточний факт про цей репозиторій:** `main@ef29e60365c8f729bde3b6c8320fac87b293022b` має ABI v9, але його згенерована `target-contract.lisp` усе ще визначає `sid8`, включає `wsm_sid8_new` / `wsm_sid8_bits` до runtime imports і посилається на `external-my-lisp-contract`. Rust API також містить `BoxedSid8` та тест, що підтверджує всі 256 exact SID8 identities. Це **міграційна невідповідність Contract 12.0**, а не дозвіл продовжувати такий маршрут.
+- **Споживачі розходяться:** CML master закріплює target-contract commit `d3663026dbcce73e2b8e32238910c3f8f7dea833` і тестує ABI v9; `wsm-os-lisp/main` має `target-abi-pin.lisp` з ABI v8 та commit `b5ec3211f6bd07fb7c4a5f704875892eff145b91`. Обидва pin-и мають бути оновлені лише після узгодження нового ABI та повного набору свідків; механічний bump pin заборонений.
+- **Міграційна послідовність:** (1) визначити, чи потрібен окремий нейтральний transport для фізичного байта без семантики; (2) прибрати активний SID8 boxed-value/API/import/identity-test маршрут або ізолювати його як недоступний архівний доказ без executable ABI; (3) згенерувати projection з Rust source і перевірити byte parity; (4) додати позитивні й негативні D1/D3, legacy-route fail-closed та D12 boundary свідки; (5) оновити CML і `wsm-os-lisp` pins; (6) довести нативну SENS oracle parity та exact-SHA QEMU evidence.
+- **Точність доказу:** `cargo test` сам по собі не доводить Contract 12.0 parity, а build/QEMU boot не доводить native SENS семантику. Release GO лишається забороненим без окремого рішення власника за Contract 12.0.
+- **Історична координація:** [issue #24](https://github.com/juv4uk/wsm-target-contract/issues/24) зберігається як історичний SID8-only запис і provenance; його старий опис не є чинним ABI/семантичним законом. Lifecycle guard не слід використовувати для відновлення SID8 як активної влади.
+
+Застарілий розділ Contract 11.8 нижче збережено для provenance, а не як актуальну інструкцію.
+
+<!-- SENS-CONTRACT-12-CURRENT-AUTHORITY-20261126:END -->
+
+
 <!-- SENS-DOMAIN-LADDER-2026-10-08:BEGIN -->
 ## Чинна доменна доктрина SENS — для всіх агентів (2026-10-08)
 
