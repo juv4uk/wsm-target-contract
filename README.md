@@ -26,10 +26,13 @@ alignment, the x86_64 calling ABI, and allowed runtime imports.
 
 ## Межі авторитету / Authority boundaries
 
-`my-lisp` визначає семантику мови. CML визначає parsing, admission, IR та
-емісію. `wsm-os-lisp` визначає heap, boot і платформову поведінку. Цей package
-не переносить жодну з цих відповідальностей: він лише фіксує їхній спільний
-машинний інтерфейс.
+SENS визначає мовну семантику; чинним джерелом є [Contract 12.0](https://github.com/juv4uk/sens/blob/main/contracts/language-contract-12.lisp). CML визначає parsing, admission, IR та емісію; `wsm-os-lisp` визначає runtime, boot і платформову поведінку. Цей package фіксує лише спільне машинне представлення та ABI й не створює семантичних ідентичностей.
+
+## Поточний стан Contract 12.0 — 2026-11-26
+
+Поточний ABI v9 ще містить історичний `BoxedSid8`, `sid8` у generated projection та runtime imports `wsm_sid8_new` / `wsm_sid8_bits`. Ці активні value/identity-механізми не є відповідними Contract 12.0. Сам по собі фізичний байт може залишатися transport, але не семантичною ідентичністю.
+
+CML закріплює ABI v9; `wsm-os-lisp` наразі закріплює ABI v8. Не оновлювати ці pins окремо від міграції API, Rust source, generated projection, runtime та незалежних SENS/QEMU свідків. Поки міграція не завершена, ABI v9 не слід описувати як Contract 12.0-conformant.
 
 ## Перевірка / Verification
 
