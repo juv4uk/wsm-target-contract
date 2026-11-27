@@ -5,9 +5,18 @@
 //! This crate defines an independent freestanding representation. It is not
 //! Rust's `my_lisp::Value` layout and it does not inherit host pointers from
 //! `my_lisp::layout::NanBox`.
+//!
+//! Contract 12.0 boundary: SENS owns language identity. This crate owns only
+//! representation and import names; retired flat-eight routes are absent from
+//! the active ABI rather than renamed or reused.
+
+extern crate alloc;
+
+use alloc::format;
+use alloc::string::String;
 
 pub const CONTRACT_SCHEMA: &str = "wsm-os-target-v1";
-pub const CONTRACT_VERSION: u16 = 9;
+pub const CONTRACT_VERSION: u16 = 10;
 pub const ARCHITECTURE: &str = "x86_64";
 pub const ENDIANNESS: &str = "little";
 pub const WORD_BITS: u8 = 64;
@@ -56,10 +65,10 @@ pub enum Tag {
     /// Opaque handle into a runtime-owned, session-local boxed-value table.
     /// The tagged word carries only a non-zero handle id; the concrete kind
     /// (String; an opaque game-engine object reference ratified in issue #2;
-    /// an exact Rational value ratified in issue #11; and an exact SID8
-    /// bootstrap transport value ratified in issue #28) is a discriminant
-    /// stored *inside* the boxed object the handle refers to, not in these
-    /// bits. Vector/NumericBuffer remain reserved for later.
+    /// an exact Rational value ratified in issue #11; and the exact one-bit
+    /// PredicateBit carrier) is a discriminant stored *inside* the boxed
+    /// object the handle refers to, not in these bits. Vector/NumericBuffer
+    /// remain reserved for later.
     ///
     /// A game-engine handle is deliberately NOT `Tag::Capability`: that tag's
     /// `CapabilityDescriptor.instance` field is a hard `u8` (max 255), which
@@ -79,7 +88,6 @@ pub const FIXNUM_MAX: i64 = (1_i64 << (PAYLOAD_BITS - 1)) - 1;
 pub const SYMBOL_ID_MAX: Word = (1_u64 << PAYLOAD_BITS) - 1;
 pub const CAPABILITY_ID_MAX: Word = (1_u64 << PAYLOAD_BITS) - 1;
 pub const BOXED_HANDLE_MAX: Word = (1_u64 << PAYLOAD_BITS) - 1;
-pub const SID8_BITS: u8 = 8;
 pub const PREDICATE_BIT_BITS: u8 = 1;
 
 #[repr(u8)]
@@ -88,39 +96,15 @@ pub enum BoxedKind {
     String = 1,
     GameHandle = 2,
     Rational = 3,
-    /// Exact resolved function identity. The payload is the original u8;
-    /// surface names and numeric aliases are not part of this representation.
-    Sid8 = 4,
     /// Representation-only carrier for an exact one-bit predicate result.
     ///
     /// The runtime owns two canonical singleton boxed objects per runtime
     /// context (bit 0 and bit 1). The target contract does not assign their
     /// language meaning; SENS owns that semantic law. Keeping the carrier
     /// boxed avoids aliasing either bit with NIL, Fixnum 0/1, Symbol(t), or
-    /// the retired Tag::True representation.
+    /// the retired Tag::True representation. Discriminant 4 stays retired and
+    /// is never reassigned: an archived flat-eight route is not an ABI route.
     PredicateBit = 5,
-}
-
-#[repr(C)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BoxedSid8 {
-    pub kind: BoxedKind,
-    pub bits: u8,
-}
-
-impl BoxedSid8 {
-    #[inline(always)]
-    pub const fn new(bits: u8) -> Self {
-        Self {
-            kind: BoxedKind::Sid8,
-            bits,
-        }
-    }
-
-    #[inline(always)]
-    pub const fn exact_bits(self) -> u8 {
-        self.bits
-    }
 }
 
 #[repr(C)]
@@ -185,8 +169,6 @@ pub const RUNTIME_IMPORTS: &[&str] = &[
     "wsm_rational_new",
     "wsm_rational_numerator",
     "wsm_rational_denominator",
-    "wsm_sid8_new",
-    "wsm_sid8_bits",
     "wsm_predicate_bit_0",
     "wsm_predicate_bit_1",
     "wsm_predicate_bit_bits",
@@ -409,6 +391,54 @@ pub const fn is_false(word: Word) -> bool {
     word == NIL
 }
 
+/// Render the byte-exact Lisp projection from these constants.
+///
+/// Regenerate `target-contract.lisp` with:
+/// `cargo run -p wsm-os-target --example emit_projection > target-contract.lisp`.
+/// The committed-projection test then enforces byte parity.
+pub fn render_contract() -> String {
+    let runtime_imports = RUNTIME_IMPORTS.join(" ");
+    format!(
+        "; generated projection of crates/wsm-os-target; do not edit numeric values by hand\n\
+((kind . wsm-os-target-contract)\n\
+ (schema . \"{CONTRACT_SCHEMA}\")\n\
+ (version . {CONTRACT_VERSION})\n\
+ (architecture . {ARCHITECTURE})\n\
+ (endianness . {ENDIANNESS})\n\
+ (word . ((bits . {WORD_BITS}) (pointer-bits . {POINTER_BITS}) (tag-bits . {TAG_BITS}) (tag-mask . {TAG_MASK}) (payload-bits . {PAYLOAD_BITS})))\n\
+ (tags . ((cons . {}) (nil . {}) (true . {}) (fixnum . {}) (symbol . {}) (closure . {}) (capability . {}) (boxed . {})))\n\
+ (immediates . ((nil . {NIL}) (true . {TRUE})))\n\
+ (fixnum . ((minimum . {FIXNUM_MIN}) (maximum . {FIXNUM_MAX}) (encoding . signed-shift-left-3-or-tag)))\n\
+ (symbol . ((minimum-id . 1) (maximum-id . {SYMBOL_ID_MAX}) (scope . image-local-interned)))\n\
+ (boxed . ((minimum-handle . 1) (maximum-handle . {BOXED_HANDLE_MAX}) (scope . session-local-runtime-table) (discriminant-location . inside-boxed-object) (kinds-defined-so-far . (string game-handle rational predicate-bit)) (forgeable-by-wsm . false) (ownership . runtime-owned-table) (tag-space-remaining . 0)))\n\
+ (predicate-bit . ((boxed-kind . {}) (bits . {PREDICATE_BIT_BITS}) (allowed . (0 1)) (word-tag . boxed) (canonicalization . runtime-context-singletons) (word-identity . stable-within-runtime-context) (legacy-true-alias . false) (nil-alias . false) (fixnum-alias . false) (semantics . external)))\n\
+ (current-predicate-operations . ((atom-import . wsm_atom_predicate_bit) (eq-import . wsm_eq_predicate_bit) (result-carrier . predicate-bit) (semantics . external)))\n\
+ (cons . ((bytes . {CONS_BYTES}) (alignment . {CONS_ALIGNMENT}) (car-offset . {CONS_CAR_OFFSET}) (cdr-offset . {CONS_CDR_OFFSET}) (zero-pointer . invalid) (ownership . bounded-runtime-heap)))\n\
+ (closure . ((bytes . {CLOSURE_BYTES}) (alignment . {CLOSURE_ALIGNMENT}) (definition-id-offset . {CLOSURE_DEFINITION_ID_OFFSET}) (environment-ref-offset . {CLOSURE_ENVIRONMENT_REF_OFFSET}) (definition-scope . image-local) (ownership . bounded-runtime-closure-arena)))\n\
+ (capability . ((minimum-id . 1) (maximum-id . {CAPABILITY_ID_MAX}) (scope . boot-provisioned) (forgeable-by-wsm . false) (privileged-use . runtime-validated)))\n\
+ (calling-convention . ((name . {CALLING_CONVENTION}) (entry . {ENTRY_SYMBOL}) (context-register . {ENTRY_CONTEXT_REGISTER}) (result-register . {RESULT_REGISTER}) (stack-alignment-before-call . {STACK_ALIGNMENT_BEFORE_CALL}) (red-zone . forbidden)))\n\
+ (runtime-imports . ({runtime_imports}))\n\
+ (errors . ((out-of-memory . {}) (type . {}) (invalid-symbol . {}) (abi-violation . {}) (numeric-overflow . {})))\n\
+ (truth . ((false-value . nil) (fixnum-zero . true)))\n\
+ (target-scope . ((semantics . sens-contract-12) (semantic-authority . \"juv4uk/sens:contracts/language-contract-12.lisp\") (compiler-provenance . consumer-evidence) (runtime-provenance . consumer-evidence)))\n\
+ )\n",
+        Tag::Cons as u8,
+        Tag::Nil as u8,
+        Tag::True as u8,
+        Tag::Fixnum as u8,
+        Tag::Symbol as u8,
+        Tag::Closure as u8,
+        Tag::Capability as u8,
+        Tag::Boxed as u8,
+        BoxedKind::PredicateBit as u8,
+        ErrorCode::OutOfMemory as u32,
+        ErrorCode::Type as u32,
+        ErrorCode::InvalidSymbol as u32,
+        ErrorCode::AbiViolation as u32,
+        ErrorCode::NumericOverflow as u32,
+    )
+}
+
 #[cfg(test)]
 extern crate std;
 
@@ -507,18 +537,44 @@ mod tests {
     }
 
     #[test]
-    fn sid8_boxed_payload_preserves_all_256_exact_identities() {
-        for raw in 0_u16..=255 {
-            let bits = raw as u8;
-            let value = BoxedSid8::new(bits);
-            assert_eq!(value.kind, BoxedKind::Sid8);
-            assert_eq!(value.exact_bits(), bits);
+    fn flat_eight_routes_are_absent_from_the_active_abi() {
+        let projection = render_contract();
+        for token in [
+            "sid8",
+            "wsm_sid8_new",
+            "wsm_sid8_bits",
+            "external-my-lisp-contract",
+        ] {
+            assert!(
+                !projection.contains(token),
+                "Contract 12.0 prohibits an active flat-eight route: {token}"
+            );
         }
-        assert_eq!(core::mem::size_of::<BoxedSid8>(), 2);
+        for import in ["wsm_sid8_new", "wsm_sid8_bits"] {
+            assert!(
+                !RUNTIME_IMPORTS.contains(&import),
+                "retired import must not be ratified: {import}"
+            );
+        }
+        assert!(
+            projection.contains("(semantics . sens-contract-12)"),
+            "target scope must name SENS Contract 12 as semantic authority"
+        );
+        assert!(
+            projection.contains("(semantic-authority . \"juv4uk/sens:contracts/language-contract-12.lisp\")"),
+            "target scope must point at the normative SENS contract"
+        );
+        let active_kinds = [
+            BoxedKind::String as u8,
+            BoxedKind::GameHandle as u8,
+            BoxedKind::Rational as u8,
+            BoxedKind::PredicateBit as u8,
+        ];
+        assert_eq!(active_kinds, [1, 2, 3, 5], "discriminant 4 stays retired");
     }
 
     #[test]
-    fn predicate_bit_boxed_payload_is_exactly_one_bit_and_not_sid8() {
+    fn predicate_bit_boxed_payload_is_exactly_one_bit() {
         let bit0 = BoxedPredicateBit::new(0).expect("bit 0 is representable");
         let bit1 = BoxedPredicateBit::new(1).expect("bit 1 is representable");
         assert_eq!(bit0.kind, BoxedKind::PredicateBit);
@@ -526,7 +582,7 @@ mod tests {
         assert_eq!(bit0.exact_bit(), 0);
         assert_eq!(bit1.exact_bit(), 1);
         assert_eq!(BoxedPredicateBit::new(2), None);
-        assert_ne!(BoxedKind::PredicateBit as u8, BoxedKind::Sid8 as u8);
+        assert_eq!(BoxedKind::PredicateBit as u8, 5);
         assert_eq!(core::mem::size_of::<BoxedPredicateBit>(), 2);
     }
 
@@ -620,48 +676,4 @@ mod tests {
         }
     }
 
-    fn render_contract() -> String {
-        let runtime_imports = RUNTIME_IMPORTS.join(" ");
-        format!(
-            "; generated projection of crates/wsm-os-target; do not edit numeric values by hand\n\
-((kind . wsm-os-target-contract)\n\
- (schema . \"{CONTRACT_SCHEMA}\")\n\
- (version . {CONTRACT_VERSION})\n\
- (architecture . {ARCHITECTURE})\n\
- (endianness . {ENDIANNESS})\n\
- (word . ((bits . {WORD_BITS}) (pointer-bits . {POINTER_BITS}) (tag-bits . {TAG_BITS}) (tag-mask . {TAG_MASK}) (payload-bits . {PAYLOAD_BITS})))\n\
- (tags . ((cons . {}) (nil . {}) (true . {}) (fixnum . {}) (symbol . {}) (closure . {}) (capability . {}) (boxed . {})))\n\
- (immediates . ((nil . {NIL}) (true . {TRUE})))\n\
- (fixnum . ((minimum . {FIXNUM_MIN}) (maximum . {FIXNUM_MAX}) (encoding . signed-shift-left-3-or-tag)))\n\
- (symbol . ((minimum-id . 1) (maximum-id . {SYMBOL_ID_MAX}) (scope . image-local-interned)))\n\
- (boxed . ((minimum-handle . 1) (maximum-handle . {BOXED_HANDLE_MAX}) (scope . session-local-runtime-table) (discriminant-location . inside-boxed-object) (kinds-defined-so-far . (string game-handle rational sid8 predicate-bit)) (forgeable-by-wsm . false) (ownership . runtime-owned-table) (tag-space-remaining . 0)))\n\
- (sid8 . ((boxed-kind . {}) (bits . {SID8_BITS}) (minimum . 0) (maximum . 255) (identity . exact-bare-8-bit)))\n\
- (predicate-bit . ((boxed-kind . {}) (bits . {PREDICATE_BIT_BITS}) (allowed . (0 1)) (word-tag . boxed) (canonicalization . runtime-context-singletons) (word-identity . stable-within-runtime-context) (legacy-true-alias . false) (nil-alias . false) (fixnum-alias . false) (semantics . external)))\n\
- (current-predicate-operations . ((atom-import . wsm_atom_predicate_bit) (eq-import . wsm_eq_predicate_bit) (result-carrier . predicate-bit) (semantics . external)))\n\
- (cons . ((bytes . {CONS_BYTES}) (alignment . {CONS_ALIGNMENT}) (car-offset . {CONS_CAR_OFFSET}) (cdr-offset . {CONS_CDR_OFFSET}) (zero-pointer . invalid) (ownership . bounded-runtime-heap)))\n\
- (closure . ((bytes . {CLOSURE_BYTES}) (alignment . {CLOSURE_ALIGNMENT}) (definition-id-offset . {CLOSURE_DEFINITION_ID_OFFSET}) (environment-ref-offset . {CLOSURE_ENVIRONMENT_REF_OFFSET}) (definition-scope . image-local) (ownership . bounded-runtime-closure-arena)))\n\
- (capability . ((minimum-id . 1) (maximum-id . {CAPABILITY_ID_MAX}) (scope . boot-provisioned) (forgeable-by-wsm . false) (privileged-use . runtime-validated)))\n\
- (calling-convention . ((name . {CALLING_CONVENTION}) (entry . {ENTRY_SYMBOL}) (context-register . {ENTRY_CONTEXT_REGISTER}) (result-register . {RESULT_REGISTER}) (stack-alignment-before-call . {STACK_ALIGNMENT_BEFORE_CALL}) (red-zone . forbidden)))\n\
- (runtime-imports . ({runtime_imports}))\n\
- (errors . ((out-of-memory . {}) (type . {}) (invalid-symbol . {}) (abi-violation . {}) (numeric-overflow . {})))\n\
- (truth . ((false-value . nil) (fixnum-zero . true)))\n\
- (target-scope . ((semantics . external-my-lisp-contract) (compiler-provenance . consumer-evidence) (runtime-provenance . consumer-evidence)))\n\
-)\n",
-            Tag::Cons as u8,
-            Tag::Nil as u8,
-            Tag::True as u8,
-            Tag::Fixnum as u8,
-            Tag::Symbol as u8,
-            Tag::Closure as u8,
-            Tag::Capability as u8,
-            Tag::Boxed as u8,
-            BoxedKind::Sid8 as u8,
-            BoxedKind::PredicateBit as u8,
-            ErrorCode::OutOfMemory as u32,
-            ErrorCode::Type as u32,
-            ErrorCode::InvalidSymbol as u32,
-            ErrorCode::AbiViolation as u32,
-            ErrorCode::NumericOverflow as u32,
-        )
-    }
 }
