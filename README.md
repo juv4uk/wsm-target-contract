@@ -31,7 +31,7 @@ SENS визначає мовну семантику; чинним джерело
 ## Поточний стан Contract 12.0 — 2026-11-27
 
 **`runtime-proven` (локальний `cargo test --workspace`):** нейтральний ABI кандидат
-має version 10. Історичні активні маршрути `sid8`, `BoxedSid8`,
+має version 11. Історичні активні маршрути `sid8`, `BoxedSid8`,
 `wsm_sid8_new`/`wsm_sid8_bits` вилучено з Rust source, runtime imports і
 generated projection; дискримінант 4 лишається пенсіонованим, а не
 перепризначеним. `target-scope` тепер називає SENS Contract 12.0 як семантичну
@@ -40,13 +40,9 @@ generated projection; дискримінант 4 лишається пенсіо
 `cargo run -p wsm-os-target --example emit_projection`, а тест
 `committed_wsm_projection_is_current` перевіряє байт-точну відповідність.
 
-**Не оновлено:** `CML/master` досі закріплює v9 (`d3663026…`), а `wsm-os-lisp/main`
-— v8 (`b5ec3211…`). Pin-и не чіпаємо: за міграційною послідовністю спершу
-потрібні нативні/QEMU D1/D3 свідки та оновлення runtime endpoint-ів.
+**Не оновлено:** `CML pin у `wsm-os-lisp` досі веде на компілятор із активним SID8 fallback; `wsm-os-lisp` уже почав міграцію runtime до v10, але має оновити pin на цей v11 commit після перевірки імпортів. Сам ABI v11 більше не експортує `wsm_atom` / `wsm_eq`: активний D1 шлях — лише `wsm_atom_predicate_bit` / `wsm_eq_predicate_bit`. Історична `operation-table.lisp` переведена в `archive-only` і не надає callability.
 
-**Не доведено / UNPROVEN:** відповідність Contract 12.0, SENS oracle parity,
-release GO. Цей коміт готує нейтральний ABI, а не оголошує міграцію завершеною.
-Пріоритетний блок в `AGENTS.md` описує попередній v9-стан як provenance.
+**Не доведено / UNPROVEN:** повна відповідність Contract 12.0 на всіх споживачах, SENS oracle parity, release GO. Цей ABI pin є Contract-12-сумісною межею імпортів, але компілятор CML і runtime endpoint-и споживачів мають пройти власні позитивні/негативні свідки. Цей коміт не оголошує міграцію всієї екосистеми завершеною.
 
 ## Перевірка / Verification
 
