@@ -561,7 +561,9 @@ mod tests {
             "target scope must name SENS Contract 12 as semantic authority"
         );
         assert!(
-            projection.contains("(semantic-authority . \"juv4uk/sens:contracts/language-contract-12.lisp\")"),
+            projection.contains(
+                "(semantic-authority . \"juv4uk/sens:contracts/language-contract-12.lisp\")"
+            ),
             "target scope must point at the normative SENS contract"
         );
         let active_kinds = [
@@ -675,5 +677,4 @@ mod tests {
             );
         }
     }
-
 }
