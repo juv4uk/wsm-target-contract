@@ -3,34 +3,28 @@ use wsm_os_target::RUNTIME_IMPORTS;
 const TABLE: &str = include_str!("../../operation-table.lisp");
 
 #[test]
-fn neutral_core_five_operation_table_is_complete_and_target_backed() {
-    let rows = [
-        ("0002", "wsm_atom"),
-        ("0003", "wsm_eq"),
-        ("0004", "wsm_cons"),
-        ("0005", "wsm_car"),
-        ("0006", "wsm_cdr"),
-    ];
+fn historical_flat_operation_table_is_archive_only() {
+    assert!(TABLE.contains("(status . archive-only)"));
+    assert!(TABLE.contains("(active . false)"));
+    assert!(TABLE.contains("(active-runtime-imports . ())"));
 
-    for (semantic_id, import) in rows {
-        assert!(
-            TABLE.contains(&format!("(canonical-id . \"{semantic_id}\")")),
-            "operation table omitted canonical identity {semantic_id}"
-        );
-        assert!(
-            TABLE.contains(&format!("(target-operation . {import})")),
-            "operation table omitted target operation {import}"
-        );
-        assert!(
-            RUNTIME_IMPORTS.contains(&import),
-            "operation table mapped {semantic_id} to non-ratified target import {import}"
-        );
+    for retired in ["wsm_atom", "wsm_eq"] {
+        assert!(!RUNTIME_IMPORTS.contains(&retired), "legacy import remains active: {retired}");
+    }
+}
+
+#[test]
+fn contract12_predicate_imports_are_active_without_flat_identity_aliases() {
+    for import in ["wsm_atom_predicate_bit", "wsm_eq_predicate_bit"] {
+        assert!(RUNTIME_IMPORTS.contains(&import), "missing Contract 12 D1 import: {import}");
     }
 
-    assert!(
-        TABLE.contains("(unmapped-target-import-policy . fail-closed-no-semantic-id-inference)"),
-        "operation table must forbid inferred semantic identities"
-    );
+    for retired in ["wsm_sid8_new", "wsm_sid8_bits", "wsm_atom", "wsm_eq"] {
+        assert!(!RUNTIME_IMPORTS.contains(&retired), "retired import remains active: {retired}");
+    }
+
+    assert!(TABLE.contains("juv4uk/sens:contracts/language-contract-12.lisp"));
+    assert!(TABLE.contains("no historical row grants current callability"));
 }
 
 #[test]
@@ -43,7 +37,7 @@ fn target_mechanism_imports_without_ratified_semantic_identity_stay_unmapped() {
         "wsm_fail",
     ] {
         assert!(
-            !TABLE.contains(&format!("(target-operation . {mechanism})")),
+            !TABLE.contains(&format!("(historical-target-operation . {mechanism})")),
             "target-only mechanism must not gain an invented semantic identity: {mechanism}"
         );
     }
