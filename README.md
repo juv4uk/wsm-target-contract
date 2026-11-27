@@ -40,7 +40,7 @@ generated projection; дискримінант 4 лишається пенсіо
 `cargo run -p wsm-os-target --example emit_projection`, а тест
 `committed_wsm_projection_is_current` перевіряє байт-точну відповідність.
 
-**Не оновлено:** `CML pin у `wsm-os-lisp` досі веде на компілятор із активним SID8 fallback; `wsm-os-lisp` уже почав міграцію runtime до v10, але має оновити pin на цей v11 commit після перевірки імпортів. Сам ABI v11 більше не експортує `wsm_atom` / `wsm_eq`: активний D1 шлях — лише `wsm_atom_predicate_bit` / `wsm_eq_predicate_bit`. Історична `operation-table.lisp` переведена в `archive-only` і не надає callability.
+**Не оновлено:** `CML pin у `wsm-os-lisp` досі веде на компілятор із активним SID8 fallback. `wsm-os-lisp` уже закріпив ABI v11: `b2176f95e1965d6c3c425dd42bde95958d5d4469`. ABI v11 більше не експортує `wsm_atom` / `wsm_eq`: активний D1 шлях — лише `wsm_atom_predicate_bit` / `wsm_eq_predicate_bit`. Історична `operation-table.lisp` переведена в `archive-only` і не надає callability. Обидва споживачі ще мають пройти власну повну Contract 12.0 міграцію.
 
 **Не доведено / UNPROVEN:** повна відповідність Contract 12.0 на всіх споживачах, SENS oracle parity, release GO. Цей ABI pin є Contract-12-сумісною межею імпортів, але компілятор CML і runtime endpoint-и споживачів мають пройти власні позитивні/негативні свідки. Цей коміт не оголошує міграцію всієї екосистеми завершеною.
 
