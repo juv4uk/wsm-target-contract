@@ -604,6 +604,7 @@ mod tests {
 
     #[test]
     fn current_predicate_operations_are_distinct_from_historical_truth_abi() {
+        let projection = render_contract();
         for import in ["wsm_atom_predicate_bit", "wsm_eq_predicate_bit"] {
             assert!(RUNTIME_IMPORTS.contains(&import));
         }
@@ -612,7 +613,6 @@ mod tests {
         assert!(!projection.contains("wsm_atom "));
         assert!(!projection.contains("wsm_eq "));
 
-        let projection = render_contract();
         assert!(projection.contains(
             "(current-predicate-operations . ((atom-import . wsm_atom_predicate_bit) (eq-import . wsm_eq_predicate_bit) (result-carrier . predicate-bit) (semantics . external)))"
         ));
