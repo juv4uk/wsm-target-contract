@@ -28,16 +28,32 @@ alignment, the x86_64 calling ABI, and allowed runtime imports.
 
 SENS визначає мовну семантику; чинним джерелом є [Contract 12.0](https://github.com/juv4uk/sens/blob/main/contracts/language-contract-12.lisp). CML визначає parsing, admission, IR та емісію; `wsm-os-lisp` визначає runtime, boot і платформову поведінку. Цей package фіксує лише спільне машинне представлення та ABI й не створює семантичних ідентичностей.
 
-## Поточний стан Contract 12.0 — 2026-11-26
+## Поточний стан Contract 12.0 — 2026-11-27
 
-Поточний ABI v9 ще містить історичний `BoxedSid8`, `sid8` у generated projection та runtime imports `wsm_sid8_new` / `wsm_sid8_bits`. Ці активні value/identity-механізми не є відповідними Contract 12.0. Сам по собі фізичний байт може залишатися transport, але не семантичною ідентичністю.
+**`runtime-proven` (локальний `cargo test --workspace`):** нейтральний ABI кандидат
+має version 10. Історичні активні маршрути `sid8`, `BoxedSid8`,
+`wsm_sid8_new`/`wsm_sid8_bits` вилучено з Rust source, runtime imports і
+generated projection; дискримінант 4 лишається пенсіонованим, а не
+перепризначеним. `target-scope` тепер називає SENS Contract 12.0 як семантичну
+владу замість застарілого `external-my-lisp-contract`. Проєкція
+`target-contract.lisp` згенерована з Rust через
+`cargo run -p wsm-os-target --example emit_projection`, а тест
+`committed_wsm_projection_is_current` перевіряє байт-точну відповідність.
 
-CML закріплює ABI v9; `wsm-os-lisp` наразі закріплює ABI v8. Не оновлювати ці pins окремо від міграції API, Rust source, generated projection, runtime та незалежних SENS/QEMU свідків. Поки міграція не завершена, ABI v9 не слід описувати як Contract 12.0-conformant.
+**Не оновлено:** `CML/master` досі закріплює v9 (`d3663026…`), а `wsm-os-lisp/main`
+— v8 (`b5ec3211…`). Pin-и не чіпаємо: за міграційною послідовністю спершу
+потрібні нативні/QEMU D1/D3 свідки та оновлення runtime endpoint-ів.
+
+**Не доведено / UNPROVEN:** відповідність Contract 12.0, SENS oracle parity,
+release GO. Цей коміт готує нейтральний ABI, а не оголошує міграцію завершеною.
+Пріоритетний блок в `AGENTS.md` описує попередній v9-стан як provenance.
 
 ## Перевірка / Verification
 
 ```bash
-cargo test -p wsm-os-target
+cargo test --workspace
+cargo run -p wsm-os-target --example emit_projection > /tmp/target-contract.lisp
+cmp /tmp/target-contract.lisp target-contract.lisp
 ```
 
 Ліцензія авторської роботи — [ВОЛЬНІСТЬ](LICENSE).
