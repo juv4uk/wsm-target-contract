@@ -1,7 +1,7 @@
 ; generated projection of crates/wsm-os-target; do not edit numeric values by hand
 ((kind . wsm-os-target-contract)
 (schema . "wsm-os-target-v1")
-(version . 10)
+(version . 11)
 (architecture . x86_64)
 (endianness . little)
 (word . ((bits . 64) (pointer-bits . 64) (tag-bits . 3) (tag-mask . 7) (payload-bits . 61)))
