@@ -16,7 +16,7 @@ use alloc::format;
 use alloc::string::String;
 
 pub const CONTRACT_SCHEMA: &str = "wsm-os-target-v1";
-pub const CONTRACT_VERSION: u16 = 10;
+pub const CONTRACT_VERSION: u16 = 11;
 pub const ARCHITECTURE: &str = "x86_64";
 pub const ENDIANNESS: &str = "little";
 pub const WORD_BITS: u8 = 64;
@@ -156,8 +156,6 @@ pub const RUNTIME_IMPORTS: &[&str] = &[
     "wsm_cons",
     "wsm_car",
     "wsm_cdr",
-    "wsm_eq",
-    "wsm_atom",
     "wsm_closure_new",
     "wsm_closure_definition",
     "wsm_closure_environment",
@@ -609,8 +607,10 @@ mod tests {
         for import in ["wsm_atom_predicate_bit", "wsm_eq_predicate_bit"] {
             assert!(RUNTIME_IMPORTS.contains(&import));
         }
-        assert!(RUNTIME_IMPORTS.contains(&"wsm_atom"));
-        assert!(RUNTIME_IMPORTS.contains(&"wsm_eq"));
+        assert!(!RUNTIME_IMPORTS.contains(&"wsm_atom"));
+        assert!(!RUNTIME_IMPORTS.contains(&"wsm_eq"));
+        assert!(!projection.contains("wsm_atom "));
+        assert!(!projection.contains("wsm_eq "));
 
         let projection = render_contract();
         assert!(projection.contains(
