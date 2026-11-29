@@ -5,6 +5,7 @@
 #     constants render;
 #   - the marked regions of the prose must equal the emitted import sets, so
 #     the document and the machine-readable description cannot drift apart.
+#     Each capability tier states its three import classes in both places.
 #
 # The profile is a proposal awaiting owner ratification; this script asserts
 # that it still says so.
@@ -44,26 +45,45 @@ grep -Fq "(status . proposal-awaiting-owner-ratification)" "$ROOT/wasi-profile.l
   exit 1
 }
 
-# Names the emitted projection lists for one import class.
+# Names the emitted projection lists for one region, e.g. witness-allowed-imports.
 projected() {
-  sed -n "s/^($1-imports \. (\(.*\)))$/\1/p" "$TMP/wasi-profile.lisp" \
+  sed -n "s/^($1 \. (\(.*\)))$/\1/p" "$TMP/wasi-profile.lisp" \
     | tr ' ' '\n' | sed '/^$/d' | sort
 }
 
 # Names the prose lists inside one marked region.
 prose() {
-  awk -v start="<!-- wasi-profile:$1-imports -->" -v stop="<!-- /wasi-profile:$1-imports -->" '
+  awk -v start="<!-- wasi-profile:$1 -->" -v stop="<!-- /wasi-profile:$1 -->" '
     $0 == start { inside = 1; next }
     $0 == stop { inside = 0; next }
     inside && NF { print }' "$DOC" | sort
 }
 
-for kind in allowed deferred prohibited; do
-  if ! diff -u <(projected "$kind") <(prose "$kind") > "$TMP/drift-$kind"; then
-    echo "prose drift: docs/wasi-minimal-profile.md ($kind-imports) disagrees with the profile" >&2
-    cat "$TMP/drift-$kind" >&2
-    exit 1
-  fi
+grep -Fq "(tiers . (witness collector))" "$ROOT/wasi-profile.lisp" || {
+  echo "the profile must carry both capability tiers" >&2
+  exit 1
+}
+
+grep -Fq "(default-tier . witness)" "$ROOT/wasi-profile.lisp" || {
+  echo "the default tier must stay witness" >&2
+  exit 1
+}
+
+count() {
+  projected "$1" | wc -l | tr -d ' '
+}
+
+# Every tier states its three import classes twice -- once in the projection,
+# once in the prose -- and the two must agree name for name.
+for tier in witness collector; do
+  for kind in allowed deferred prohibited; do
+    region="$tier-$kind-imports"
+    if ! diff -u <(projected "$region") <(prose "$region") > "$TMP/drift-$region"; then
+      echo "prose drift: docs/wasi-minimal-profile.md ($region) disagrees with the profile" >&2
+      cat "$TMP/drift-$region" >&2
+      exit 1
+    fi
+  done
 done
 
-echo "WASI-PROFILE-GREEN allowed=$(projected allowed | wc -l) deferred=$(projected deferred | wc -l) prohibited=$(projected prohibited | wc -l) ratified=false"
+echo "WASI-PROFILE-GREEN tiers=witness,collector witness(allowed=$(count witness-allowed-imports) deferred=$(count witness-deferred-imports) prohibited=$(count witness-prohibited-imports)) collector(allowed=$(count collector-allowed-imports) deferred=$(count collector-deferred-imports) prohibited=$(count collector-prohibited-imports)) ratified=false"
