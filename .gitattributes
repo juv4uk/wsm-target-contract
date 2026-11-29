@@ -1,6 +1,8 @@
 * text=auto
 target-contract.lisp text eol=lf
 target-contract.wsm text eol=lf
+wasi-profile.lisp text eol=lf
+wasi-profile.json text eol=lf
 
 # Canonical source extension: .lisp
 *.lisp linguist-language=Common-Lisp linguist-detectable=true -linguist-vendored -linguist-generated -linguist-documentation

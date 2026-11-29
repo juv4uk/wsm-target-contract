@@ -15,6 +15,8 @@ extern crate alloc;
 use alloc::format;
 use alloc::string::String;
 
+pub mod wasi;
+
 pub const CONTRACT_SCHEMA: &str = "wsm-os-target-v1";
 pub const CONTRACT_VERSION: u16 = 11;
 pub const ARCHITECTURE: &str = "x86_64";
