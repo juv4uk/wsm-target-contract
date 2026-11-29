@@ -387,18 +387,32 @@ fn a_collector_module_with_a_write_import_fails_both_tiers() {
         "fd_seek",
         "fd_readdir",
     ] {
-        let module = [
-            (WASI_IMPORT_MODULE, "path_open"),
-            (WASI_IMPORT_MODULE, name),
-        ];
+        // The write import on its own is refused by both tiers.
+        let alone = [(WASI_IMPORT_MODULE, name)];
         for &tier in WasiTier::ALL {
-            let violation = check_module_imports_in(tier, &module)
+            let violation = check_module_imports_in(tier, &alone)
                 .expect_err("a collector must not be able to mutate or seek");
             assert_eq!(violation.name, name);
             assert_eq!(violation.verdict, WasiImportVerdict::Prohibited);
             assert_eq!(violation.tier, tier);
             assert!(violation.to_string().contains(tier.as_str()));
         }
+
+        // A collector module that also opens a path is still refused: under
+        // witness at `path_open` (the first offender), under collector at the
+        // write itself.
+        let with_open = [
+            (WASI_IMPORT_MODULE, "path_open"),
+            (WASI_IMPORT_MODULE, name),
+        ];
+        let witness_violation = check_module_imports_in(WasiTier::Witness, &with_open)
+            .expect_err("witness must refuse the collector import first");
+        assert_eq!(witness_violation.name, "path_open");
+        let collector_violation = check_module_imports_in(WasiTier::Collector, &with_open)
+            .expect_err("collector must refuse the write");
+        assert_eq!(collector_violation.name, name);
+        assert_eq!(collector_violation.tier, WasiTier::Collector);
+        assert!(collector_violation.to_string().contains("collector"));
         assert_eq!(admitting_tier(WASI_IMPORT_MODULE, name), None);
     }
 }
