@@ -123,11 +123,12 @@ fn the_profile_still_declares_itself_an_unratified_proposal() {
 
 #[test]
 fn import_sets_are_sorted_duplicate_free_and_disjoint() {
+    // Import sets are canonically sorted so the projections diff cleanly.
+    // Exports are not: `memory` before `_start` is the order a host uses.
     for set in [
         WASI_ALLOWED_IMPORTS,
         WASI_DEFERRED_IMPORTS,
         WASI_PROHIBITED_IMPORTS,
-        WASI_REQUIRED_EXPORTS,
     ] {
         let mut sorted_copy = set.to_vec();
         sorted_copy.sort_unstable();
@@ -137,6 +138,8 @@ fn import_sets_are_sorted_duplicate_free_and_disjoint() {
         sorted_copy.dedup();
         assert_eq!(before, sorted_copy.len(), "import set repeats a name");
     }
+
+    assert_eq!(WASI_REQUIRED_EXPORTS, &["memory", "_start"]);
 
     for name in WASI_ALLOWED_IMPORTS {
         assert!(
