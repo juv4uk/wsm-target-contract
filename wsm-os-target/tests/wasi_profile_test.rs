@@ -139,8 +139,7 @@ fn every_allowed_and_deferred_import_of_every_tier_has_one_justification_row() {
     expected.dedup();
 
     assert_eq!(
-        documented,
-        expected,
+        documented, expected,
         "each allowed/deferred import of each tier needs exactly one justification row"
     );
 }
@@ -335,8 +334,14 @@ fn a_collector_module_with_path_open_passes_collector_and_fails_witness() {
     // The refusal has to name the tier: "refused" without "under which tier"
     // is not an actionable diagnosis.
     let refusal = violation.to_string();
-    assert!(refusal.contains("witness"), "refusal must name the tier: {refusal}");
-    assert!(refusal.contains("path_open"), "refusal must name the import: {refusal}");
+    assert!(
+        refusal.contains("witness"),
+        "refusal must name the tier: {refusal}"
+    );
+    assert!(
+        refusal.contains("path_open"),
+        "refusal must name the import: {refusal}"
+    );
 
     // `classify_import` keeps its v0 meaning: the witness question.
     assert_eq!(
@@ -382,7 +387,10 @@ fn a_collector_module_with_a_write_import_fails_both_tiers() {
         "fd_seek",
         "fd_readdir",
     ] {
-        let module = [(WASI_IMPORT_MODULE, "path_open"), (WASI_IMPORT_MODULE, name)];
+        let module = [
+            (WASI_IMPORT_MODULE, "path_open"),
+            (WASI_IMPORT_MODULE, name),
+        ];
         for &tier in WasiTier::ALL {
             let violation = check_module_imports_in(tier, &module)
                 .expect_err("a collector must not be able to mutate or seek");
@@ -412,7 +420,10 @@ fn the_tier_sets_are_nested_where_they_must_be() {
             WASI_COLLECTOR_ALLOWED_IMPORTS.contains(name),
             "{name} is in the added set but not the allowed set"
         );
-        assert!(!WASI_ALLOWED_IMPORTS.contains(name), "{name} is not a witness import");
+        assert!(
+            !WASI_ALLOWED_IMPORTS.contains(name),
+            "{name} is not a witness import"
+        );
         assert!(
             WASI_PROHIBITED_IMPORTS.contains(name),
             "{name} must have been prohibited in witness"
@@ -484,8 +495,7 @@ fn every_tier_classifies_the_same_universe_of_names() {
         universe.sort();
         assert_eq!(universe.len(), 46, "{tier:?} must classify 46 names");
         assert_eq!(
-            universe,
-            witness_universe,
+            universe, witness_universe,
             "{tier:?} must classify the same names as witness"
         );
     }
@@ -550,7 +560,10 @@ fn the_projections_carry_every_tier() {
         "(collector-comparable-when . tree-hash-matches)",
         "(refusal-names-tier . true)",
     ] {
-        assert!(COMMITTED_LISP.contains(line), "the Lisp projection lost `{line}`");
+        assert!(
+            COMMITTED_LISP.contains(line),
+            "the Lisp projection lost `{line}`"
+        );
     }
 
     for line in [
@@ -564,7 +577,10 @@ fn the_projections_carry_every_tier() {
         "\"collector_comparable_when\": \"tree-hash-matches\"",
         "\"refusal_names_tier\": true",
     ] {
-        assert!(COMMITTED_JSON.contains(line), "the JSON projection lost `{line}`");
+        assert!(
+            COMMITTED_JSON.contains(line),
+            "the JSON projection lost `{line}`"
+        );
     }
 
     // Each tier's own identifier must appear in both projections.
