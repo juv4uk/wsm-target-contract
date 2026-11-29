@@ -25,8 +25,12 @@ alignment, the x86_64 calling ABI, and allowed runtime imports.
   редагують вручну; тест пакета вимагає байт-точної відповідності.
 - `wasi-profile.lisp` / `wasi-profile.json` — згенеровані проєкції **пропозиції**
   мінімального спільного WASI-профілю (`wsm-os-target/src/wasi.rs`), плюс
-  `docs/wasi-minimal-profile.md`. Це не контракт і не ратифіковане рішення: статус
-  `proposal-awaiting-owner-ratification` несе і текст, і обидві проєкції.
+  `docs/wasi-minimal-profile.md`. Профіль має два рівні можливостей: `witness`
+  (stdio + вихід, детермінізм за побудовою) і `collector` (`witness` плюс
+  читання одного дерева, яке хост відкрив наперед; детермінізм несе хеш цього
+  дерева, який хост зобов'язаний записати у свідчення). Це не контракт і не
+  ратифіковане рішення: статус `proposal-awaiting-owner-ratification` несе і
+  текст, і обидві проєкції.
 
 ## Межі авторитету / Authority boundaries
 

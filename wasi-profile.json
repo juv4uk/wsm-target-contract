@@ -14,9 +14,18 @@
     "import_kinds": ["function"],
     "component_model": "deferred"
   },
-  "allowed_imports": ["fd_read", "fd_write", "proc_exit"],
-  "deferred_imports": ["args_get", "args_sizes_get", "clock_res_get", "clock_time_get", "environ_get", "environ_sizes_get", "random_get"],
-  "prohibited_imports": ["fd_advise", "fd_allocate", "fd_close", "fd_datasync", "fd_fdstat_get", "fd_fdstat_set_flags", "fd_fdstat_set_rights", "fd_filestat_get", "fd_filestat_set_size", "fd_filestat_set_times", "fd_pread", "fd_prestat_dir_name", "fd_prestat_get", "fd_pwrite", "fd_readdir", "fd_renumber", "fd_seek", "fd_sync", "fd_tell", "path_create_directory", "path_filestat_get", "path_filestat_set_times", "path_link", "path_open", "path_readlink", "path_remove_directory", "path_rename", "path_symlink", "path_unlink_file", "poll_oneoff", "proc_raise", "sched_yield", "sock_accept", "sock_recv", "sock_send", "sock_shutdown"],
+  "tiers": ["witness", "collector"],
+  "default_tier": "witness",
+  "witness_allowed_imports": ["fd_read", "fd_write", "proc_exit"],
+  "witness_deferred_imports": ["args_get", "args_sizes_get", "clock_res_get", "clock_time_get", "environ_get", "environ_sizes_get", "random_get"],
+  "witness_prohibited_imports": ["fd_advise", "fd_allocate", "fd_close", "fd_datasync", "fd_fdstat_get", "fd_fdstat_set_flags", "fd_fdstat_set_rights", "fd_filestat_get", "fd_filestat_set_size", "fd_filestat_set_times", "fd_pread", "fd_prestat_dir_name", "fd_prestat_get", "fd_pwrite", "fd_readdir", "fd_renumber", "fd_seek", "fd_sync", "fd_tell", "path_create_directory", "path_filestat_get", "path_filestat_set_times", "path_link", "path_open", "path_readlink", "path_remove_directory", "path_rename", "path_symlink", "path_unlink_file", "poll_oneoff", "proc_raise", "sched_yield", "sock_accept", "sock_recv", "sock_send", "sock_shutdown"],
+  "witness_determinism": "by-construction",
+  "collector_allowed_imports": ["fd_close", "fd_prestat_dir_name", "fd_prestat_get", "fd_read", "fd_write", "path_filestat_get", "path_open", "proc_exit"],
+  "collector_deferred_imports": [],
+  "collector_prohibited_imports": ["args_get", "args_sizes_get", "clock_res_get", "clock_time_get", "environ_get", "environ_sizes_get", "fd_advise", "fd_allocate", "fd_datasync", "fd_fdstat_get", "fd_fdstat_set_flags", "fd_fdstat_set_rights", "fd_filestat_get", "fd_filestat_set_size", "fd_filestat_set_times", "fd_pread", "fd_pwrite", "fd_readdir", "fd_renumber", "fd_seek", "fd_sync", "fd_tell", "path_create_directory", "path_filestat_set_times", "path_link", "path_readlink", "path_remove_directory", "path_rename", "path_symlink", "path_unlink_file", "poll_oneoff", "proc_raise", "random_get", "sched_yield", "sock_accept", "sock_recv", "sock_send", "sock_shutdown"],
+  "collector_determinism": "input-tree-hash",
   "host_fd_policy": {"readable": [0], "writable": [1, 2], "reject_other_fds": true},
-  "conformance": {"check": "import-section", "decoder": "host-supplied", "reject_policy": "fail-closed", "label_trusted": false}
+  "collector_host_fd_policy": {"readable": [0], "writable": [1, 2], "preopen_fds": "host-assigned", "preopen_discovery": "fd_prestat_get", "symlink_follow": "forbidden", "path_escape": "forbidden", "reject_other_fds": true},
+  "witness_record": {"collector_requires": "preopened-tree-hash", "collector_comparable_when": "tree-hash-matches", "tier": "recorded-with-verdict"},
+  "conformance": {"check": "import-section", "tier": "host-selected", "tier_parameterised": true, "refusal_names_tier": true, "decoder": "host-supplied", "reject_policy": "fail-closed", "label_trusted": false, "unknown_import": "reject", "deferred_import": "reject", "foreign_module": "reject", "non_function_import": "reject"}
 }
