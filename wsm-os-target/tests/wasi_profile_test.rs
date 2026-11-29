@@ -6,10 +6,10 @@
 //! conformance rule refuses what the prose says it refuses.
 
 use wsm_os_target::wasi::{
-    WASI_ALLOWED_IMPORTS, WASI_DEFERRED_IMPORTS, WASI_IMPORT_MODULE, WASI_PROHIBITED_IMPORTS,
-    WASI_PROFILE_STATUS, WASI_READABLE_FDS, WASI_REQUIRED_EXPORTS, WASI_WRITABLE_FDS,
-    WasiImportVerdict, check_module_imports, classify_import, imports_conform,
-    render_wasi_profile, render_wasi_profile_json,
+    WASI_ALLOWED_IMPORTS, WASI_DEFERRED_IMPORTS, WASI_IMPORT_MODULE, WASI_PROFILE_STATUS,
+    WASI_PROHIBITED_IMPORTS, WASI_READABLE_FDS, WASI_REQUIRED_EXPORTS, WASI_WRITABLE_FDS,
+    WasiImportVerdict, check_module_imports, classify_import, imports_conform, render_wasi_profile,
+    render_wasi_profile_json,
 };
 
 const COMMITTED_LISP: &str = include_str!("../../wasi-profile.lisp");
@@ -69,7 +69,10 @@ fn committed_json_projection_is_current() {
 
 #[test]
 fn proposal_prose_cannot_drift_from_the_machine_readable_profile() {
-    assert_eq!(prose_region("allowed-imports"), sorted(WASI_ALLOWED_IMPORTS));
+    assert_eq!(
+        prose_region("allowed-imports"),
+        sorted(WASI_ALLOWED_IMPORTS)
+    );
     assert_eq!(
         prose_region("deferred-imports"),
         sorted(WASI_DEFERRED_IMPORTS)
@@ -94,7 +97,10 @@ fn every_allowed_and_deferred_import_has_exactly_one_justification_row() {
     documented.sort();
 
     let mut expected: Vec<String> = Vec::new();
-    for name in WASI_ALLOWED_IMPORTS.iter().chain(WASI_DEFERRED_IMPORTS.iter()) {
+    for name in WASI_ALLOWED_IMPORTS
+        .iter()
+        .chain(WASI_DEFERRED_IMPORTS.iter())
+    {
         expected.push((*name).to_string());
     }
     expected.sort();
@@ -133,7 +139,10 @@ fn import_sets_are_sorted_duplicate_free_and_disjoint() {
     }
 
     for name in WASI_ALLOWED_IMPORTS {
-        assert!(!WASI_DEFERRED_IMPORTS.contains(name), "{name} is both allowed and deferred");
+        assert!(
+            !WASI_DEFERRED_IMPORTS.contains(name),
+            "{name} is both allowed and deferred"
+        );
         assert!(
             !WASI_PROHIBITED_IMPORTS.contains(name),
             "{name} is both allowed and prohibited"
@@ -180,8 +189,8 @@ fn host_descriptor_policy_is_readable_stdin_and_writable_stdio_only() {
 fn deferred_imports_are_refused_exactly_like_unknown_ones() {
     for name in WASI_DEFERRED_IMPORTS {
         let module = [(WASI_IMPORT_MODULE, *name)];
-        let violation = check_module_imports(&module)
-            .expect_err("a deferred import must be refused in v0");
+        let violation =
+            check_module_imports(&module).expect_err("a deferred import must be refused in v0");
         assert_eq!(violation.name, *name);
         assert_eq!(violation.verdict, WasiImportVerdict::Deferred);
     }
@@ -228,5 +237,8 @@ fn the_first_offending_import_is_the_one_reported() {
     ];
     let violation = check_module_imports(&module).expect_err("this module must be refused");
     assert_eq!(violation.name, "path_open");
-    assert_eq!(classify_import(WASI_IMPORT_MODULE, "fd_write"), WasiImportVerdict::Allowed);
+    assert_eq!(
+        classify_import(WASI_IMPORT_MODULE, "fd_write"),
+        WasiImportVerdict::Allowed
+    );
 }
