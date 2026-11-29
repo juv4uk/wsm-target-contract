@@ -46,7 +46,7 @@ pub const WASI_READABLE_FDS: &[u8] = &[0];
 pub const WASI_WRITABLE_FDS: &[u8] = &[1, 2];
 
 /// Imports v0 admits. Stdio and a termination status, nothing else.
-pub const WASI_ALLOWED_IMPORTS: &[&str] = &["fd_write", "fd_read", "proc_exit"];
+pub const WASI_ALLOWED_IMPORTS: &[&str] = &["fd_read", "fd_write", "proc_exit"];
 
 /// Imports v0 names but does not admit. A module declaring any of these is
 /// rejected exactly like an unknown import: deferred is not a soft allow.
