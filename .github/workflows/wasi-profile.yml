@@ -1,0 +1,35 @@
+name: WASI minimal profile
+
+# Guards the unratified WASI profile proposal: the committed projections must
+# match the Rust constants, and the prose in docs/wasi-minimal-profile.md must
+# match the same constants. The full test suite runs in ci.yml.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "wasi-profile.lisp"
+      - "wasi-profile.json"
+      - "docs/wasi-minimal-profile.md"
+      - "wsm-os-target/src/wasi.rs"
+      - "wsm-os-target/tests/wasi_profile_test.rs"
+      - "scripts/check-wasi-profile.sh"
+      - ".github/workflows/wasi-profile.yml"
+  pull_request:
+    paths:
+      - "wasi-profile.lisp"
+      - "wasi-profile.json"
+      - "docs/wasi-minimal-profile.md"
+      - "wsm-os-target/src/wasi.rs"
+      - "wsm-os-target/tests/wasi_profile_test.rs"
+      - "scripts/check-wasi-profile.sh"
+      - ".github/workflows/wasi-profile.yml"
+
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify WASI profile projections and prose
+        run: bash scripts/check-wasi-profile.sh

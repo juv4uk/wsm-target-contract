@@ -23,6 +23,10 @@ alignment, the x86_64 calling ABI, and allowed runtime imports.
   істини і перевірки його меж.
 - `target-contract.lisp` — згенерована Lisp-readable WSM-проєкція тих самих чисел. Її не
   редагують вручну; тест пакета вимагає байт-точної відповідності.
+- `wasi-profile.lisp` / `wasi-profile.json` — згенеровані проєкції **пропозиції**
+  мінімального спільного WASI-профілю (`wsm-os-target/src/wasi.rs`), плюс
+  `docs/wasi-minimal-profile.md`. Це не контракт і не ратифіковане рішення: статус
+  `proposal-awaiting-owner-ratification` несе і текст, і обидві проєкції.
 
 ## Межі авторитету / Authority boundaries
 
