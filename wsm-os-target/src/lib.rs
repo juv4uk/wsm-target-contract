@@ -163,10 +163,7 @@ pub struct NumericWordDescriptor {
 impl NumericWordDescriptor {
     /// Validate and construct a canonical target descriptor without assigning
     /// language meaning to the supplied width or payload.
-    pub const fn new(
-        width_bits: u16,
-        limbs: [u64; NUMERIC_WORD_MAX_LIMBS],
-    ) -> Option<Self> {
+    pub const fn new(width_bits: u16, limbs: [u64; NUMERIC_WORD_MAX_LIMBS]) -> Option<Self> {
         if !is_supported_numeric_word_width(width_bits) {
             return None;
         }
@@ -207,8 +204,11 @@ impl NumericWordDescriptor {
 }
 
 pub const fn is_supported_numeric_word_width(width_bits: u16) -> bool {
-    width_bits == 12 || width_bits == 24 || width_bits == 48
-        || width_bits == 96 || width_bits == 192
+    width_bits == 12
+        || width_bits == 24
+        || width_bits == 48
+        || width_bits == 96
+        || width_bits == 192
 }
 
 pub const fn numeric_word_limb_count(width_bits: u16) -> Option<usize> {
@@ -674,7 +674,11 @@ mod tests {
             BoxedKind::PredicateBit as u8,
             BoxedKind::NumericWord as u8,
         ];
-        assert_eq!(active_kinds, [1, 2, 3, 5, 6], "discriminant 4 stays retired");
+        assert_eq!(
+            active_kinds,
+            [1, 2, 3, 5, 6],
+            "discriminant 4 stays retired"
+        );
     }
 
     #[test]
