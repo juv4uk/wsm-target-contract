@@ -18,7 +18,7 @@ use alloc::string::String;
 pub mod wasi;
 
 pub const CONTRACT_SCHEMA: &str = "wsm-os-target-v1";
-pub const CONTRACT_VERSION: u16 = 11;
+pub const CONTRACT_VERSION: u16 = 12;
 pub const ARCHITECTURE: &str = "x86_64";
 pub const ENDIANNESS: &str = "little";
 pub const WORD_BITS: u8 = 64;
@@ -66,11 +66,10 @@ pub enum Tag {
     Capability = 6,
     /// Opaque handle into a runtime-owned, session-local boxed-value table.
     /// The tagged word carries only a non-zero handle id; the concrete kind
-    /// (String; an opaque game-engine object reference ratified in issue #2;
-    /// an exact Rational value ratified in issue #11; and the exact one-bit
-    /// PredicateBit carrier) is a discriminant stored *inside* the boxed
-    /// object the handle refers to, not in these bits. Vector/NumericBuffer
-    /// remain reserved for later.
+    /// (String, game handle, compatibility Rational, PredicateBit, or
+    /// exact-width NumericWord) is a discriminant stored *inside* the boxed
+    /// object the handle refers to, not in these bits. Boxed is transport and
+    /// ownership only; SENS remains the sole semantic authority.
     ///
     /// A game-engine handle is deliberately NOT `Tag::Capability`: that tag's
     /// `CapabilityDescriptor.instance` field is a hard `u8` (max 255), which
@@ -92,6 +91,13 @@ pub const CAPABILITY_ID_MAX: Word = (1_u64 << PAYLOAD_BITS) - 1;
 pub const BOXED_HANDLE_MAX: Word = (1_u64 << PAYLOAD_BITS) - 1;
 pub const PREDICATE_BIT_BITS: u8 = 1;
 
+/// First bounded target profile for exact-width SENS numeric-word transport.
+/// Width/value meaning stays with SENS; this crate only preserves width and bits.
+pub const NUMERIC_WORD_SUPPORTED_WIDTHS: [u16; 5] = [12, 24, 48, 96, 192];
+pub const NUMERIC_WORD_MAX_WIDTH_BITS: u16 = 192;
+pub const NUMERIC_WORD_LIMB_BITS: u8 = 64;
+pub const NUMERIC_WORD_MAX_LIMBS: usize = 3;
+
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BoxedKind {
@@ -107,6 +113,9 @@ pub enum BoxedKind {
     /// the retired Tag::True representation. Discriminant 4 stays retired and
     /// is never reassigned: an archived flat-eight route is not an ABI route.
     PredicateBit = 5,
+    /// Opaque exact-width numeric bit word. Width and limbs are preserved
+    /// independently; signed interpretation and all arithmetic belong to SENS.
+    NumericWord = 6,
 }
 
 #[repr(C)]
@@ -132,6 +141,83 @@ impl BoxedPredicateBit {
     #[inline(always)]
     pub const fn exact_bit(self) -> u8 {
         self.bit
+    }
+}
+
+/// Runtime-owned, immutable descriptor for one exact-width numeric word.
+///
+/// This is a target storage shape, not a mathematical interpretation. The
+/// exact domain law (including signed interpretation) is owned by SENS. Limbs
+/// are stored least-significant first; unused bits above width_bits and unused
+/// limbs must be zero. The first target profile is bounded to D12/D24/D48/D96/D192.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NumericWordDescriptor {
+    pub kind: BoxedKind,
+    reserved0: u8,
+    pub width_bits: u16,
+    reserved: u32,
+    pub limbs: [u64; NUMERIC_WORD_MAX_LIMBS],
+}
+
+impl NumericWordDescriptor {
+    /// Validate and construct a canonical target descriptor without assigning
+    /// language meaning to the supplied width or payload.
+    pub const fn new(
+        width_bits: u16,
+        limbs: [u64; NUMERIC_WORD_MAX_LIMBS],
+    ) -> Option<Self> {
+        if !is_supported_numeric_word_width(width_bits) {
+            return None;
+        }
+        let count = numeric_word_limb_count(width_bits)?;
+        let used_top_bits = (width_bits as usize) % NUMERIC_WORD_LIMB_BITS as usize;
+        if used_top_bits != 0 && (limbs[count - 1] >> used_top_bits) != 0 {
+            return None;
+        }
+        let mut index = count;
+        while index < NUMERIC_WORD_MAX_LIMBS {
+            if limbs[index] != 0 {
+                return None;
+            }
+            index += 1;
+        }
+        Some(Self {
+            kind: BoxedKind::NumericWord,
+            reserved0: 0,
+            width_bits,
+            reserved: 0,
+            limbs,
+        })
+    }
+
+    pub const fn limb_count(self) -> usize {
+        (self.width_bits as usize + NUMERIC_WORD_LIMB_BITS as usize - 1)
+            / NUMERIC_WORD_LIMB_BITS as usize
+    }
+
+    pub const fn limb(self, index: usize) -> Option<u64> {
+        if index < self.limb_count() {
+            Some(self.limbs[index])
+        } else {
+            None
+        }
+    }
+}
+
+pub const fn is_supported_numeric_word_width(width_bits: u16) -> bool {
+    width_bits == 12 || width_bits == 24 || width_bits == 48
+        || width_bits == 96 || width_bits == 192
+}
+
+pub const fn numeric_word_limb_count(width_bits: u16) -> Option<usize> {
+    if is_supported_numeric_word_width(width_bits) {
+        Some(
+            (width_bits as usize + NUMERIC_WORD_LIMB_BITS as usize - 1)
+                / NUMERIC_WORD_LIMB_BITS as usize,
+        )
+    } else {
+        None
     }
 }
 
@@ -169,6 +255,10 @@ pub const RUNTIME_IMPORTS: &[&str] = &[
     "wsm_rational_new",
     "wsm_rational_numerator",
     "wsm_rational_denominator",
+    "wsm_numeric_word_new",
+    "wsm_numeric_word_width",
+    "wsm_numeric_word_limb_count",
+    "wsm_numeric_word_limb",
     "wsm_predicate_bit_0",
     "wsm_predicate_bit_1",
     "wsm_predicate_bit_bits",
@@ -398,6 +488,14 @@ pub const fn is_false(word: Word) -> bool {
 /// The committed-projection test then enforces byte parity.
 pub fn render_contract() -> String {
     let runtime_imports = RUNTIME_IMPORTS.join(" ");
+    let numeric_word_widths = format!(
+        "{} {} {} {} {}",
+        NUMERIC_WORD_SUPPORTED_WIDTHS[0],
+        NUMERIC_WORD_SUPPORTED_WIDTHS[1],
+        NUMERIC_WORD_SUPPORTED_WIDTHS[2],
+        NUMERIC_WORD_SUPPORTED_WIDTHS[3],
+        NUMERIC_WORD_SUPPORTED_WIDTHS[4],
+    );
     format!(
         "; generated projection of crates/wsm-os-target; do not edit numeric values by hand\n\
 ((kind . wsm-os-target-contract)\n\
@@ -410,7 +508,8 @@ pub fn render_contract() -> String {
  (immediates . ((nil . {NIL}) (true . {TRUE})))\n\
  (fixnum . ((minimum . {FIXNUM_MIN}) (maximum . {FIXNUM_MAX}) (encoding . signed-shift-left-3-or-tag)))\n\
  (symbol . ((minimum-id . 1) (maximum-id . {SYMBOL_ID_MAX}) (scope . image-local-interned)))\n\
- (boxed . ((minimum-handle . 1) (maximum-handle . {BOXED_HANDLE_MAX}) (scope . session-local-runtime-table) (discriminant-location . inside-boxed-object) (kinds-defined-so-far . (string game-handle rational predicate-bit)) (forgeable-by-wsm . false) (ownership . runtime-owned-table) (tag-space-remaining . 0)))\n\
+ (boxed . ((minimum-handle . 1) (maximum-handle . {BOXED_HANDLE_MAX}) (scope . session-local-runtime-table) (discriminant-location . inside-boxed-object) (kinds-defined-so-far . (string game-handle rational predicate-bit numeric-word)) (forgeable-by-wsm . false) (ownership . runtime-owned-table) (tag-space-remaining . 0)))\n\
+ (numeric-word . ((boxed-kind . {}) (max-width-bits . {NUMERIC_WORD_MAX_WIDTH_BITS}) (supported-widths . ({numeric_word_widths})) (limb-bits . {NUMERIC_WORD_LIMB_BITS}) (limb-order . little-endian) (limb-count . ceil-width-over-64) (unused-high-bits . zero) (copy-in . true) (ownership . runtime-owned-table) (semantics . external)))\n\
  (predicate-bit . ((boxed-kind . {}) (bits . {PREDICATE_BIT_BITS}) (allowed . (0 1)) (word-tag . boxed) (canonicalization . runtime-context-singletons) (word-identity . stable-within-runtime-context) (legacy-true-alias . false) (nil-alias . false) (fixnum-alias . false) (semantics . external)))\n\
  (current-predicate-operations . ((atom-import . wsm_atom_predicate_bit) (eq-import . wsm_eq_predicate_bit) (result-carrier . predicate-bit) (semantics . external)))\n\
  (cons . ((bytes . {CONS_BYTES}) (alignment . {CONS_ALIGNMENT}) (car-offset . {CONS_CAR_OFFSET}) (cdr-offset . {CONS_CDR_OFFSET}) (zero-pointer . invalid) (ownership . bounded-runtime-heap)))\n\
@@ -430,6 +529,9 @@ pub fn render_contract() -> String {
         Tag::Closure as u8,
         Tag::Capability as u8,
         Tag::Boxed as u8,
+        BoxedKind::NumericWord as u8,
+        NUMERIC_WORD_MAX_WIDTH_BITS,
+        NUMERIC_WORD_LIMB_BITS,
         BoxedKind::PredicateBit as u8,
         ErrorCode::OutOfMemory as u32,
         ErrorCode::Type as u32,
@@ -571,8 +673,62 @@ mod tests {
             BoxedKind::GameHandle as u8,
             BoxedKind::Rational as u8,
             BoxedKind::PredicateBit as u8,
+            BoxedKind::NumericWord as u8,
         ];
-        assert_eq!(active_kinds, [1, 2, 3, 5], "discriminant 4 stays retired");
+        assert_eq!(active_kinds, [1, 2, 3, 5, 6], "discriminant 4 stays retired");
+    }
+
+    #[test]
+    fn numeric_word_descriptor_preserves_width_and_canonical_limbs() {
+        let d12 = NumericWordDescriptor::new(12, [0x0fff, 0, 0]).unwrap();
+        let d24 = NumericWordDescriptor::new(24, [0x0fff, 0, 0]).unwrap();
+        assert_eq!(d12.kind, BoxedKind::NumericWord);
+        assert_eq!(d12.width_bits, 12);
+        assert_eq!(d12.limb_count(), 1);
+        assert_eq!(d12.limb(0), Some(0x0fff));
+        assert_eq!(d12.limb(1), None);
+        assert_ne!(d12, d24, "equal payloads at D12/D24 retain distinct width");
+        assert_eq!(core::mem::size_of::<NumericWordDescriptor>(), 32);
+        assert_eq!(core::mem::align_of::<NumericWordDescriptor>(), 8);
+    }
+
+    #[test]
+    fn numeric_word_descriptor_accepts_only_the_bounded_domain_profile() {
+        for width in NUMERIC_WORD_SUPPORTED_WIDTHS {
+            assert!(is_supported_numeric_word_width(width));
+            assert_eq!(
+                numeric_word_limb_count(width),
+                Some((width as usize + 63) / 64)
+            );
+        }
+        for width in [0, 8, 11, 13, 36, 64, 128, 256] {
+            assert!(!is_supported_numeric_word_width(width));
+            assert_eq!(numeric_word_limb_count(width), None);
+            assert!(NumericWordDescriptor::new(width, [0; 3]).is_none());
+        }
+    }
+
+    #[test]
+    fn numeric_word_descriptor_rejects_nonzero_padding_bits_and_unused_limbs() {
+        assert!(NumericWordDescriptor::new(12, [0x1000, 0, 0]).is_none());
+        assert!(NumericWordDescriptor::new(24, [0, 1 << 24, 0]).is_none());
+        assert!(NumericWordDescriptor::new(96, [0, 1 << 32, 0]).is_none());
+        assert!(NumericWordDescriptor::new(12, [0, 0, 1]).is_none());
+    }
+
+    #[test]
+    fn numeric_word_imports_are_separate_from_rational_and_predicate_bit() {
+        for symbol in [
+            "wsm_numeric_word_new",
+            "wsm_numeric_word_width",
+            "wsm_numeric_word_limb_count",
+            "wsm_numeric_word_limb",
+        ] {
+            assert!(RUNTIME_IMPORTS.contains(&symbol));
+        }
+        assert_eq!(BoxedKind::NumericWord as u8, 6);
+        assert_eq!(BoxedKind::Rational as u8, 3);
+        assert_eq!(BoxedKind::PredicateBit as u8, 5);
     }
 
     #[test]
@@ -660,6 +816,16 @@ mod tests {
     #[test]
     fn committed_wsm_projection_is_current() {
         assert_eq!(CONTRACT_PROJECTION, render_contract());
+    }
+
+    #[test]
+    fn numeric_word_projection_is_domain_qualified_and_representation_only() {
+        let projection = render_contract();
+        assert!(projection.contains("(version . 12)"));
+        assert!(projection.contains("(supported-widths . (12 24 48 96 192))"));
+        assert!(projection.contains("(limb-order . little-endian)"));
+        assert!(projection.contains("(semantics . external)"));
+        assert!(projection.contains("wsm_numeric_word_new"));
     }
 
     #[test]
