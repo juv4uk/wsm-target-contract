@@ -170,7 +170,8 @@ impl NumericWordDescriptor {
         if !is_supported_numeric_word_width(width_bits) {
             return None;
         }
-        let count = numeric_word_limb_count(width_bits)?;
+        let count = (width_bits as usize + NUMERIC_WORD_LIMB_BITS as usize - 1)
+            / NUMERIC_WORD_LIMB_BITS as usize;
         let used_top_bits = (width_bits as usize) % NUMERIC_WORD_LIMB_BITS as usize;
         if used_top_bits != 0 && (limbs[count - 1] >> used_top_bits) != 0 {
             return None;
@@ -530,8 +531,6 @@ pub fn render_contract() -> String {
         Tag::Capability as u8,
         Tag::Boxed as u8,
         BoxedKind::NumericWord as u8,
-        NUMERIC_WORD_MAX_WIDTH_BITS,
-        NUMERIC_WORD_LIMB_BITS,
         BoxedKind::PredicateBit as u8,
         ErrorCode::OutOfMemory as u32,
         ErrorCode::Type as u32,
