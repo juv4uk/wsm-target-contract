@@ -1,3 +1,5 @@
+<p align="center"><img src=".github/vyshnia-logo.svg" alt="Вишня на торті" width="120"></p>
+
 # WSM Target Contract / Цільовий контракт WSM
 
 `wsm-target-contract` є нейтральним, машинно-читаним контрактом ABI для
