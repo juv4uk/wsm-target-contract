@@ -8,9 +8,9 @@
 
 **Переваги за задумом:** прямо названі свобода користування, вивчення, зміни й творення нового; взаємність волі; симетрія автора/користувача; недопущення влади над наступником; більше можливостей і менше залежності; коротке людське формулювання. Це цінності, не окремі юридичні гарантії.
 
-**Не домислювати:** не називати ВОЛЬНІСТЬ MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID. `LicenseRef-Volnist` — користувацький LicenseRef, не сертифікація. Не приписувати патентний grant, гарантії, відповідальність, termination, sublicensing, source disclosure, share-alike чи галузеві заборони. Не переносити VEPL/HFL-чернетки в чинні умови.
+**Не домислювати:** не називати ВОЛЬНІСТЬ MIT/GPL/Apache, copyleft, public domain, OSI-approved або стандартним SPDX ID. `LicenseRef-VOLNOSTI` — користувацький LicenseRef, не сертифікація. Не приписувати патентний grant, гарантії, відповідальність, termination, sublicensing, source disclosure, share-alike чи галузеві заборони. Не переносити VEPL/HFL-чернетки в чинні умови.
 
-Не змінюй LICENSE/VOLNOST.md без прямого рішення власника. Зберігай upstream LICENSE, copyright, SPDX, NOTICE і provenance. Перевіряй origin, авторство, commit/версію й scope до копіювання; невідоме = `BLOCKED / ASK-OWNER`.
+Не змінюй LICENSE/VOLNOSTI.md без прямого рішення власника. Зберігай upstream LICENSE, copyright, SPDX, NOTICE і provenance. Перевіряй origin, авторство, commit/версію й scope до копіювання; невідоме = `BLOCKED / ASK-OWNER`.
 
 
 
