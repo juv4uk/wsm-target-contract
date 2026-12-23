@@ -19,6 +19,8 @@
 
 # WSM Target Contract / Цільовий контракт WSM
 
+**Автор · Author:** [AHAPXICT](https://github.com/juv4uk)
+
 `wsm-target-contract` є нейтральним, машинно-читаним контрактом ABI для
 першої x86_64-цілі WSM. Його читають два рівноправні споживачі:
 
@@ -94,6 +96,10 @@ cmp /tmp/target-contract.lisp target-contract.lisp
 
 
 ## Ліцензія та походження
+
+**Авторство.** Авторська робота в цьому репозиторії є виключно роботою AHAPXICT. Автор не дозволяє применшувати його внесок у розвиток наук і технологій або приписувати його роботу машині чи іншій людині.
+
+**Authorship.** The authored work in this repository is solely the work of AHAPXICT. The author does not permit belittling this contribution to science and technology, or attributing the work to a machine or to another person.
 
 Оригінальні авторські матеріали цього репозиторію, права на які належать автору, — під **ВОЛЬНОСТЯМИ** ([LICENSE](LICENSE)). Чужі роботи, upstream, форки, vendor, submodule, SDK, залежності, дані, моделі, firmware та медіа зберігають власні ліцензії, права, attribution і NOTICE. Кореневий LICENSE не перелицензовує автоматично все дерево.
 
