@@ -21,6 +21,8 @@
 
 **Автор · Author:** [AHAPXICT](https://github.com/juv4uk)
 
+> **Виправлення атрибуції · Attribution correction:** Машина або програмний інструмент не визнаються автором чи співавтором; докладна декларація й аудит історичних записів — [AUTHORSHIP-CORRECTION.md](AUTHORSHIP-CORRECTION.md).
+
 `wsm-target-contract` є нейтральним, машинно-читаним контрактом ABI для
 першої x86_64-цілі WSM. Його читають два рівноправні споживачі:
 
