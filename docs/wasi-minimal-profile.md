@@ -1,5 +1,12 @@
 # Proposal: a minimal shared WASI profile (v0)
 
+> **Ратифіковано власником 24.12.2026: лише рівень `witness`.** Запис:
+> [`wasi-ratification.lisp`](../wasi-ratification.lisp). Це старше за твердження
+> нижче про те, що нічого не ратифіковано, у частині `witness`. Рівень
+> `collector`, відкладені імпорти й питання §13, яких запис не торкається,
+> лишаються пропозицією. Заголовок і машинний стан профілю в цілому не
+> змінено, бо в цілому він ще не ратифікований.
+
 **Status: PROPOSAL — awaiting owner ratification.**
 This document is not a contract, not a ratified decision, and not an ABI
 version. It exists so the owner, `cml` and `sens` can argue about one concrete

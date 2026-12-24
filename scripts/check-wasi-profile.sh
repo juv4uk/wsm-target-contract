@@ -45,6 +45,16 @@ grep -Fq "(status . proposal-awaiting-owner-ratification)" "$ROOT/wasi-profile.l
   exit 1
 }
 
+# The owner ratified the witness tier only. The record must name the same import
+# set as the profile, so the ratified tier cannot drift silently.
+record=$(sed -n 's/^ *(witness-allowed-imports \(.*\)))$/\1/p' "$ROOT/wasi-ratification.lisp" | tr ' ' '\n' | sed '/^$/d' | sort)
+current=$(sed -n 's/^(witness-allowed-imports \. (\(.*\)))$/\1/p' "$ROOT/wasi-profile.lisp" | tr ' ' '\n' | sed '/^$/d' | sort)
+if [ -z "$record" ] || [ "$record" != "$current" ]; then
+  echo "witness imports differ from the ratified record wasi-ratification.lisp;" >&2
+  echo "a ratified tier changes only by the owner's decision" >&2
+  exit 1
+fi
+
 # Names the emitted projection lists for one region, e.g. witness-allowed-imports.
 projected() {
   sed -n "s/^($1 \. (\(.*\)))$/\1/p" "$TMP/wasi-profile.lisp" \
