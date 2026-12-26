@@ -449,6 +449,32 @@ fn join_u8(items: &[u8], separator: &str) -> String {
 /// The profile lists are written by hand into a JSON document, so a quote, a
 /// backslash or a control character in an import name would otherwise end the
 /// literal early and leave the whole document unparseable.
+/// Render one string literal using the current SENS Lisp reader's escape syntax.
+///
+/// The reader admits quote, backslash, newline, carriage return and tab
+/// escapes. It has no \uXXXX escape; reject any other control scalar rather
+/// than writing a literal that the consumer cannot reliably read.
+fn lisp_string_literal(value: &str) -> String {
+    let mut out = String::with_capacity(value.len() + 2);
+    out.push('"');
+    for character in value.chars() {
+        match character {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            other if other.is_control() => panic!(
+                "unsupported control character in Lisp string projection: U+{:04X}",
+                other as u32
+            ),
+            other => out.push(other),
+        }
+    }
+    out.push('"');
+    out
+}
+
 fn json_escape(item: &str) -> String {
     let mut out = String::with_capacity(item.len());
     for character in item.chars() {
@@ -505,11 +531,17 @@ pub fn render_wasi_profile() -> String {
         "; generated projection of crates/wsm-os-target; do not edit numeric values by hand\n",
     );
     out.push_str("((kind . wsm-wasi-minimal-profile)\n");
-    out.push_str(&format!("(schema . \"{WASI_PROFILE_SCHEMA}\")\n"));
+    out.push_str(&format!(
+        "(schema . {})\n",
+        lisp_string_literal(WASI_PROFILE_SCHEMA)
+    ));
     out.push_str(&format!("(profile . {WASI_PROFILE_VERSION})\n"));
     out.push_str(&format!("(status . {WASI_PROFILE_STATUS})\n"));
     out.push_str("(ratified . false)\n");
-    out.push_str(&format!("(issue . \"{WASI_PROFILE_ISSUE}\")\n"));
+    out.push_str(&format!(
+        "(issue . {})\n",
+        lisp_string_literal(WASI_PROFILE_ISSUE)
+    ));
     out.push_str(&format!(
         "(module-shape . ((layer . {WASI_MODULE_LAYER}) (preview . {WASI_PREVIEW}) (import-module . {WASI_IMPORT_MODULE}) (required-exports . ({})) (start-section . forbidden) (import-kinds . ({})) (component-model . deferred)))\n",
         join(WASI_REQUIRED_EXPORTS, " "),
@@ -665,6 +697,23 @@ extern crate std;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lisp_string_literal_escapes_the_current_reader_syntax() {
+        let rendered = lisp_string_literal(
+            "quote \" slash \\ newline\n return\r tab\t українська"
+        );
+        assert_eq!(
+            rendered,
+            r#""quote \" slash \\ newline\n return\r tab\t українська""#
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "unsupported control character in Lisp string projection")]
+    fn lisp_string_literal_rejects_unrepresentable_control_characters() {
+        let _ = lisp_string_literal("prefix\u{0001}suffix");
+    }
 
     /// A quote, a backslash and a newline in an import name must stay inside
     /// one JSON string instead of ending it early.
