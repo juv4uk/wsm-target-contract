@@ -444,11 +444,6 @@ fn join_u8(items: &[u8], separator: &str) -> String {
     out
 }
 
-/// Escape a name for a JSON double-quoted literal (RFC 8259, section 7).
-///
-/// The profile lists are written by hand into a JSON document, so a quote, a
-/// backslash or a control character in an import name would otherwise end the
-/// literal early and leave the whole document unparseable.
 /// Render one string literal using the current SENS Lisp reader's escape syntax.
 ///
 /// The reader admits quote, backslash, newline, carriage return and tab
@@ -475,6 +470,11 @@ fn lisp_string_literal(value: &str) -> String {
     out
 }
 
+/// Escape a name for a JSON double-quoted literal (RFC 8259, section 7).
+///
+/// The profile lists are written by hand into a JSON document, so a quote, a
+/// backslash or a control character in an import name would otherwise end the
+/// literal early and leave the whole document unparseable.
 fn json_escape(item: &str) -> String {
     let mut out = String::with_capacity(item.len());
     for character in item.chars() {
