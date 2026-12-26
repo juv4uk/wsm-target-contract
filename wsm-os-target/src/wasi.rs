@@ -444,6 +444,29 @@ fn join_u8(items: &[u8], separator: &str) -> String {
     out
 }
 
+/// Escape a name for a JSON double-quoted literal (RFC 8259, section 7).
+///
+/// The profile lists are written by hand into a JSON document, so a quote, a
+/// backslash or a control character in an import name would otherwise end the
+/// literal early and leave the whole document unparseable.
+fn json_escape(item: &str) -> String {
+    let mut out = String::with_capacity(item.len());
+    for character in item.chars() {
+        match character {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{0008}' => out.push_str("\\b"),
+            '\u{000c}' => out.push_str("\\f"),
+            other if (other as u32) >= 0x20 => out.push(other),
+            other => out.push_str(&format!("\\u{:04x}", other as u32)),
+        }
+    }
+    out
+}
+
 fn json_string_array(items: &[&str]) -> String {
     let mut out = String::new();
     let mut first = true;
@@ -452,7 +475,7 @@ fn json_string_array(items: &[&str]) -> String {
             out.push_str(", ");
         }
         out.push('"');
-        out.push_str(item);
+        out.push_str(&json_escape(item));
         out.push('"');
         first = false;
     }
@@ -634,4 +657,34 @@ pub fn render_wasi_profile_json() -> String {
     out.push_str("\"non_function_import\": \"reject\"}\n");
     out.push_str("}\n");
     out
+}
+
+#[cfg(test)]
+extern crate std;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A quote, a backslash and a newline in an import name must stay inside
+    /// one JSON string instead of ending it early.
+    #[test]
+    fn json_string_array_escapes_quote_backslash_and_newline() {
+        let rendered = json_string_array(&["fd\"read", "path\\name", "line\nbreak"]);
+        assert_eq!(rendered, r#""fd\"read", "path\\name", "line\nbreak""#);
+    }
+
+    /// Every control character below 0x20 is escaped, named or numeric.
+    #[test]
+    fn json_string_array_escapes_control_characters() {
+        let rendered = json_string_array(&["\u{0001}\t\r\u{001f}"]);
+        assert_eq!(rendered, r#""\u0001\t\r\u001f""#);
+    }
+
+    /// Ordinary import names keep their exact spelling.
+    #[test]
+    fn json_string_array_leaves_plain_names_untouched() {
+        let rendered = json_string_array(&["fd_read", "path_open"]);
+        assert_eq!(rendered, r#""fd_read", "path_open""#);
+    }
 }
