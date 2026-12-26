@@ -700,9 +700,7 @@ mod tests {
 
     #[test]
     fn lisp_string_literal_escapes_the_current_reader_syntax() {
-        let rendered = lisp_string_literal(
-            "quote \" slash \\ newline\n return\r tab\t українська"
-        );
+        let rendered = lisp_string_literal("quote \" slash \\ newline\n return\r tab\t українська");
         assert_eq!(
             rendered,
             r#""quote \" slash \\ newline\n return\r tab\t українська""#
